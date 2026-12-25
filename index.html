@@ -1,7 +1,174 @@
-<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Barasat 3D</title></head>
-<body><main><h1>Barasat 3D</h1><p>Coming soon.</p></main></body>
-
-
-
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barasat 3D — Interactive City Map for Builders</title>
+<meta name="description" content="Real OpenStreetMap buildings of Barasat in interactive 3D. A demo for real-estate builders: project pins, night view, camera tour and video recording.">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#dfeaf2;color:#10233b}
+#scene{position:fixed;inset:0}canvas{display:block}
+.panel{position:fixed;z-index:10;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);border:1px solid rgba(16,35,59,.12);border-radius:18px;box-shadow:0 18px 50px rgba(16,35,59,.18)}
+#head{top:16px;left:16px;padding:16px 18px;max-width:380px}
+#head h1{margin:0;font-size:30px;letter-spacing:-.5px}#head h1 span{color:#0b7a55}
+#head p{margin:6px 0 0;font-size:13.5px;line-height:1.45;color:#42566e}
+.stats{display:flex;gap:8px;margin-top:12px}.stat{flex:1;background:#10233b;color:#fff;border-radius:12px;padding:8px 10px}.stat b{display:block;font-size:17px}.stat small{opacity:.75;font-size:10.5px;text-transform:uppercase;letter-spacing:.6px}
+#bar{left:50%;transform:translateX(-50%);bottom:18px;padding:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:96vw}
+button{border:0;cursor:pointer;border-radius:12px;padding:11px 16px;font-weight:700;font-size:13.5px;background:#e8eef4;color:#10233b;transition:.2s}
+button:hover{transform:translateY(-1px)}button.on{background:#10233b;color:#fff}button.primary{background:#0b7a55;color:#fff}
+#caption{position:fixed;z-index:10;left:50%;transform:translateX(-50%);bottom:86px;background:rgba(16,35,59,.85);color:#fff;padding:9px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.4s;pointer-events:none;white-space:nowrap}
+#offer{top:16px;right:16px;padding:16px;width:272px}#offer h3{margin:0 0 4px;font-size:16px}#offer p{margin:0 0 10px;font-size:12px;color:#5a6d82;line-height:1.4}
+.pkg{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid #e2e9f0;font-size:13px}.pkg b{white-space:nowrap}.pkg span{color:#42566e}
+#offer a{display:block;text-align:center;margin-top:12px;background:#0b7a55;color:#fff;text-decoration:none;font-weight:800;padding:11px;border-radius:12px;font-size:13.5px}
+.pin{position:fixed;z-index:9;transform:translate(-50%,-100%);cursor:pointer;background:#fff;border-radius:12px;padding:7px 10px;box-shadow:0 10px 28px rgba(16,35,59,.28);font-size:12px;line-height:1.25;text-align:center;border-top:4px solid #999}
+.pin b{display:block;font-size:13px}.pin:after{content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border:7px solid transparent;border-bottom:0;border-top-color:#fff}
+#card{right:16px;bottom:86px;padding:18px;width:300px;display:none}#card h3{margin:0 24px 4px 0}#card p{font-size:13px;color:#42566e;line-height:1.5;margin:6px 0}
+#card .price{font-size:22px;font-weight:900;color:#0b7a55}#close{position:absolute;top:8px;right:8px;padding:5px 10px}
+#credit{position:fixed;z-index:10;left:14px;bottom:14px;font-size:11px;color:#5a6d82;background:rgba(255,255,255,.7);padding:5px 9px;border-radius:8px}
+#loading{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:linear-gradient(160deg,#eaf3f8,#cfe3ee);text-align:center}
+#loading h2{margin:0 0 8px;font-size:34px}#loading p{color:#42566e}
+@media(max-width:820px){#offer{display:none}#head{max-width:calc(100vw - 32px);padding:12px 14px}#head h1{font-size:23px}#head p{display:none}.stats{margin-top:8px}#card{left:16px;right:16px;width:auto}}
+</style></head><body>
+<div id="loading"><div><h2>Barasat <span style="color:#0b7a55">3D</span></h2><p id="loadmsg">Loading real map data…</p></div></div>
+<div id="scene"></div>
+<header class="panel" id="head"><h1>Barasat <span>3D</span></h1>
+<p>Every building below is a real OpenStreetMap outline of Barasat, raised in 3D. Built as a demo for builders — pin your project, fly buyers over the neighbourhood, and send them the video.</p>
+<div class="stats"><div class="stat"><b id="bcount">—</b><small>Buildings</small></div><div class="stat"><b id="rcount">—</b><small>Roads</small></div><div class="stat"><b>2×2 mi</b><small>Real area</small></div></div></header>
+<aside class="panel" id="offer"><h3>For builders &amp; real-estate teams</h3><p>Your project, pinned on a living 3D map of its own neighbourhood. Suggested packages:</p>
+<div class="pkg"><span>Project pin + 15-sec video</span><b>₹9,999</b></div>
+<div class="pkg"><span>3D project page + WhatsApp leads</span><b>₹24,999</b></div>
+<div class="pkg"><span>Full builder site + all projects in 3D</span><b>₹49,999</b></div>
+<a href="https://wa.me/919733960909?text=Hi%20Chandril%2C%20I%20saw%20the%20Barasat%203D%20demo.%20I%20want%20my%20project%20pinned%20in%203D." target="_blank" rel="noopener">Get my project in 3D →</a></aside>
+<div id="caption"></div>
+<div class="panel" id="card"><button id="close">✕</button><h3 id="ct"></h3><div class="price" id="cp"></div><p id="cd"></p><p><b>Sample pin.</b> Replace with the builder's real project, price, photos and WhatsApp number.</p></div>
+<nav class="panel" id="bar">
+<button id="replay">↻ Replay growth</button><button id="night">🌙 Night</button>
+<button id="tour" class="primary">▶ Camera tour</button><button id="record">● Record tour</button>
+<button id="pins" class="on">📍 Project pins</button></nav>
+<div id="credit">Map data © OpenStreetMap contributors · Heights estimated where OSM has none · Demo by Chandril Mallick, About Tech</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import{OrbitControls}from'three/addons/controls/OrbitControls.js';
+const $=id=>document.getElementById(id);
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;$('scene').appendChild(renderer.domElement);
+const scene=new THREE.Scene();const DAY=new THREE.Color(0xdfeaf2),DUSK=new THREE.Color(0xf2b8c6),NIGHT=new THREE.Color(0x0b1630);
+scene.background=DAY.clone();scene.fog=new THREE.Fog(DAY.clone(),2200,5200);
+const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,1,9000);camera.position.set(950,820,1250);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.49;controls.minDistance=60;controls.maxDistance=4200;controls.target.set(0,0,0);
+const sun=new THREE.DirectionalLight(0xfff2dd,2.6);sun.position.set(900,1400,500);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-1600;sun.shadow.camera.right=1600;sun.shadow.camera.top=1600;sun.shadow.camera.bottom=-1600;scene.add(sun);
+const amb=new THREE.HemisphereLight(0xcfe6ff,0x9db08a,1.15);scene.add(amb);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(3600,3600),new THREE.MeshLambertMaterial({color:0xd9e2cf}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const data=await(await fetch('barasat.json')).json();
+$('bcount').textContent=data.buildings.length.toLocaleString('en-IN');$('rcount').textContent=data.roads.length.toLocaleString('en-IN');
+// flat polygons (parks, water)
+function flat(polys,color,y){const pos=[];for(const pts of polys){const v=pts.map(p=>new THREE.Vector2(p[0],p[1]));
+ let tris=[];try{tris=THREE.ShapeUtils.triangulateShape(v,[])}catch(e){}
+ for(const t of tris)for(const i of t)pos.push(pts[i][0],y,-pts[i][1]);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color}));m.receiveShadow=true;scene.add(m);return m}
+const parks=flat(data.parks,0x8fbf7a,.4),water=flat(data.water,0x6db3d8,.5);
+// roads
+function lines(roads,major,color,y){const pos=[];for(const[pts,mj]of roads){if(!!mj!==major)continue;
+ for(let i=0;i<pts.length-1;i++)pos.push(pts[i][0],y,-pts[i][1],pts[i+1][0],y,-pts[i+1][1]);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ scene.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color})))}
+lines(data.roads,false,0xffffff,.7);lines(data.roads,true,0xf5c86e,1);
+// buildings: one merged geometry, grow via shader
+const pos=[],nor=[],col=[],delay=[];const palette=[0xe8e2d6,0xded5c4,0xe2e6ea,0xd8cfc0,0xe6d9c8,0xdfe3da].map(c=>new THREE.Color(c));
+let maxD=1;for(const b of data.buildings)maxD=Math.max(maxD,b[2]);
+const winPts=[],tall=[];
+data.buildings.forEach(([pts,h,dist],bi)=>{
+ const c=palette[bi%palette.length],roof=c.clone().multiplyScalar(.92);
+ const d=Math.min(1,dist/maxD*.75+h/160); // centre + small first, towers last
+ const v=pts.map(p=>new THREE.Vector2(p[0],p[1]));let tris=[];try{tris=THREE.ShapeUtils.triangulateShape(v,[])}catch(e){}
+ for(const t of tris)for(const i of t){pos.push(pts[i][0],h,-pts[i][1]);nor.push(0,1,0);col.push(roof.r,roof.g,roof.b);delay.push(d)}
+ for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];
+  const dx=b[0]-a[0],dz=-(b[1]-a[1]),L=Math.hypot(dx,dz)||1,nx=dz/L,nz=-dx/L;
+  const quad=[[a[0],0,-a[1]],[b[0],0,-b[1]],[b[0],h,-b[1]],[a[0],0,-a[1]],[b[0],h,-b[1]],[a[0],h,-a[1]]];
+  for(const q of quad){pos.push(...q);nor.push(nx,0,nz);col.push(c.r,c.g,c.b);delay.push(d)}}
+ const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length,cz=-pts.reduce((s,p)=>s+p[1],0)/pts.length;
+ if(h>13)tall.push([cx,h,cz]);
+ const nw=h>16?7:h>10?3:1;
+ for(let i=0;i<nw;i++)winPts.push(cx+(Math.random()-.5)*10,2+Math.random()*(h-3),cz+(Math.random()-.5)*10);
+});
+const bg=new THREE.BufferGeometry();
+bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+bg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+bg.setAttribute('aDelay',new THREE.Float32BufferAttribute(delay,1));
+const grow={value:0};
+const bmat=new THREE.MeshLambertMaterial({vertexColors:true});
+bmat.onBeforeCompile=s=>{s.uniforms.uGrow=grow;
+ s.vertexShader='attribute float aDelay;uniform float uGrow;\n'+s.vertexShader.replace('#include <begin_vertex>',
+ `#include <begin_vertex>\n float gp=clamp((uGrow*1.35-aDelay)/0.35,0.0,1.0); gp=gp*gp*(3.0-2.0*gp); transformed.y*=gp;`);};
+const buildings=new THREE.Mesh(bg,bmat);buildings.castShadow=true;buildings.receiveShadow=true;scene.add(buildings);
+// night lights
+function points(arr,color,size,op=0){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));
+ const m=new THREE.PointsMaterial({color,size,transparent:true,opacity:op,depthWrite:false});
+ const p=new THREE.Points(g,m);scene.add(p);return p}
+const windows=points(winPts,0xffc46b,3.2);
+const street=[];for(const[pts,mj]of data.roads){if(!mj)continue;for(let i=0;i<pts.length;i+=2)street.push(pts[i][0],6,-pts[i][1])}
+const streetLights=points(street,0xffd9a0,4.5);
+const beacons=points(tall.flatMap(t=>[t[0],t[1]+3,t[2]]),0xff4444,6);
+const screens=[];tall.sort((a,b)=>b[1]-a[1]);
+for(const t of tall.slice(0,5)){const s=new THREE.Mesh(new THREE.PlaneGeometry(26,15),
+ new THREE.MeshBasicMaterial({color:0x35d0ff,transparent:true,opacity:0,side:THREE.DoubleSide}));
+ s.position.set(t[0],t[1]-8,t[2]);s.rotation.y=Math.random()*Math.PI;scene.add(s);screens.push(s)}
+// sample project pins (labelled sample — replace with real listings)
+const projects=[
+ {t:'Sample Project A · Champadali',p:'₹42 Lakh',b:'2/3 BHK',x:120,z:-180,c:'#0b7a55',d:'Near Champadali More. 2 & 3 BHK flats, site visit on WhatsApp.'},
+ {t:'Sample Project B · Colony More',p:'₹68 Lakh',b:'3 BHK',x:-260,z:140,c:'#e0a800',d:'Near Colony More, Jessore Road side. Premium 3 BHK with parking.'},
+ {t:'Sample Project C · Station Road',p:'₹35 Lakh',b:'2 BHK',x:330,z:-330,c:'#0b7a55',d:'Walking distance from Barasat Junction. Ready-to-move 2 BHK.'},
+ {t:'Sample Project D · Noapara',p:'₹95 Lakh',b:'4 BHK',x:-520,z:-420,c:'#d64545',d:'Large 4 BHK residences near Noapara. Price on request for top floor.'},
+ {t:'Sample Project E · Dakbunglow',p:'₹55 Lakh',b:'3 BHK',x:520,z:260,c:'#e0a800',d:'Near Dakbunglow More. 3 BHK, lift + generator backup.'},
+ {t:'Sample Project F · Hridaypur',p:'₹38 Lakh',b:'2/3 BHK',x:-980,z:980,c:'#0b7a55',d:'Near Hridaypur station. Affordable 2 & 3 BHK for first buyers.'}];
+const pinEls=projects.map(pr=>{const el=document.createElement('div');el.className='pin';el.style.borderTopColor=pr.c;
+ el.innerHTML=`<b>${pr.p}</b>${pr.b}`;el.onclick=()=>{$('ct').textContent=pr.t;$('cp').textContent=pr.p+' · '+pr.b;$('cd').textContent=pr.d;$('card').style.display='block'};
+ document.body.appendChild(el);return el});
+$('close').onclick=()=>$('card').style.display='none';
+let pinsOn=true;$('pins').onclick=e=>{pinsOn=!pinsOn;e.target.classList.toggle('on',pinsOn);pinEls.forEach(el=>el.style.display=pinsOn?'':'none')};
+// grow / replay
+let growStart=performance.now();
+function replay(){growStart=performance.now();grow.value=0}$('replay').onclick=replay;
+// night
+let nightTarget=0,nightMix=0;
+$('night').onclick=e=>{nightTarget=nightTarget?0:1;e.target.classList.toggle('on',!!nightTarget);e.target.textContent=nightTarget?'☀ Day':'🌙 Night'};
+// tour + record
+const tourCurve=new THREE.CatmullRomCurve3([
+ new THREE.Vector3(1500,1050,1700),new THREE.Vector3(700,520,900),new THREE.Vector3(300,180,420),
+ new THREE.Vector3(120,45,60),new THREE.Vector3(-180,38,-160),new THREE.Vector3(-520,120,-520),
+ new THREE.Vector3(-1050,620,-1150),new THREE.Vector3(1500,1050,1700)]);
+const captions=[[0,'Barasat from above — 12,492 real buildings'],[.22,'Flying towards Champadali More'],[.42,'Down to street level, Jessore Road side'],[.6,'Past the project pins — your flats, on the map'],[.8,'Towards Hridaypur'],[.93,'Barasat 3D — your project belongs here']];
+let tourStart=-1;const cap=$('caption');
+function startTour(){tourStart=performance.now();controls.enabled=false}
+$('tour').onclick=startTour;
+$('record').onclick=()=>{startTour();const stream=renderer.domElement.captureStream(30);
+ const rec=new MediaRecorder(stream,{mimeType:'video/webm'}),chunks=[];
+ rec.ondataavailable=e=>chunks.push(e.data);
+ rec.onstop=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));
+  a.download='barasat-3d-tour.webm';a.click()};
+ rec.start();setTimeout(()=>rec.stop(),20500);cap.textContent='● Recording tour… video downloads at the end';cap.style.opacity=1};
+const V=new THREE.Vector3();
+function animate(now){requestAnimationFrame(animate);
+ grow.value=Math.min(1,(now-growStart)/8000);
+ nightMix+=(nightTarget-nightMix)*.02;
+ const sky=nightMix<.5?DAY.clone().lerp(DUSK,nightMix*2):DUSK.clone().lerp(NIGHT,(nightMix-.5)*2);
+ scene.background.copy(sky);scene.fog.color.copy(sky);
+ sun.intensity=2.6-2.1*nightMix;amb.intensity=1.15-.65*nightMix;
+ windows.material.opacity=nightMix*.95;streetLights.material.opacity=nightMix*.9;beacons.material.opacity=nightMix;
+ screens.forEach((s,i)=>s.material.opacity=nightMix*(.75+.25*Math.sin(now/300+i)));
+ if(tourStart>0){const t=(now-tourStart)/20000;
+  if(t>=1){tourStart=-1;controls.enabled=true;cap.style.opacity=0;camera.position.set(950,820,1250);controls.target.set(0,0,0)}
+  else{const p=tourCurve.getPoint(t),ahead=tourCurve.getPoint(Math.min(1,t+.035));
+   camera.position.copy(p);camera.lookAt(ahead.x,Math.min(ahead.y,60),ahead.z);
+   let text=captions[0][1];for(const[ct,tx]of captions)if(t>=ct)text=tx;
+   if(cap.textContent!==text&&!cap.textContent.startsWith('●'))cap.textContent=text;cap.style.opacity=1}}
+ else controls.update();
+ if(pinsOn)projects.forEach((pr,i)=>{V.set(pr.x,55,pr.z).project(camera);
+  const el=pinEls[i];if(V.z>1){el.style.display='none';return}el.style.display='';
+  el.style.left=(V.x*.5+.5)*innerWidth+'px';el.style.top=(-V.y*.5+.5)*innerHeight+'px'});
+ renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+$('loading').style.display='none';
+</script></body></html>
